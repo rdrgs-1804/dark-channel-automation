@@ -222,6 +222,30 @@ def montar(pasta: Path, cenas: list[Path], narracao: Path, legendas: Path) -> Pa
         )
         limitado.replace(final)
         medida = medir_loudness(final)
+    if medida["lufs"] < -15 and (medida["pico"] is None or medida["pico"] < -1.2):
+        folga = 1.0 if medida["pico"] is None else (-1.2 - medida["pico"])
+        ajuste = min(-14.0 - medida["lufs"], folga)
+        if ajuste > 0.05:
+            corrigido = pasta / "video-volume.mp4"
+            _rodar(
+                [
+                    "ffmpeg",
+                    "-y",
+                    "-i",
+                    str(final),
+                    "-c:v",
+                    "copy",
+                    "-af",
+                    f"volume={ajuste:.2f}dB",
+                    "-c:a",
+                    "aac",
+                    "-ar",
+                    "48000",
+                    str(corrigido),
+                ]
+            )
+            corrigido.replace(final)
+            medida = medir_loudness(final)
     if not (-15 <= medida["lufs"] <= -13):
         raise MontagemFalhou(f"loudness fora do alvo: {medida['lufs']} LUFS")
     if medida["pico"] is not None and medida["pico"] > -1:
