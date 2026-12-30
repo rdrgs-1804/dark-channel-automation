@@ -664,6 +664,131 @@ Se qualquer passo falhar, aquele vídeo não sobe. Vídeo pela metade não entra
 
 ## 24. O que este manual deixa para a construção
 
-O código ainda não está neste repositório. A construção segue este manual, nesta ordem: licenças, bíblia e universo, roteiro local, trava, aprovação, voz, imagem, revisão, montagem, pacote do canal, publicação protegida contra duplicata, retenção.
+O código ainda não está neste repositório. O capítulo 21 é a montagem da operação, depois que o programa existir. O capítulo 25 é a implementação desse programa, módulo por módulo.
 
 A primeira versão útil é o modo ensaio do formato de regras, com um vídeo completo saindo da GPU local e passando pelas duas aprovações. O envio ao YouTube entra depois que esse vídeo existir, o canal estiver autorizado e o token não estiver no prazo de 7 dias.
+
+## 25. Passo a passo da implementação
+
+Este capítulo é a ordem de escrever o código. Cada etapa só começa quando a anterior estiver pronta. O formato da primeira versão é regras. Palito, Wan 2.2 e retenção entram depois do primeiro vídeo de ensaio aprovado.
+
+A linguagem é Python. O registro é SQLite. A montagem chama o FFmpeg. Os modelos são processos locais: Ollama para o roteiro, o motor de voz escolhido, ComfyUI para a imagem, faster-whisper para a legenda.
+
+### 25.1 Regras que o código obedece desde o primeiro arquivo
+
+- Um comando, `python -m fabrica`, recebe a etapa e o id do vídeo.
+- Cada etapa lê o estado no SQLite, grava arquivo na pasta do vídeo e só então marca a etapa como concluída.
+- Etapa já concluída, com arquivo íntegro, não roda de novo. É assim que a execução retoma depois de queda.
+- A GPU atende uma etapa por vez. Um arquivo de trava impede duas gerações ao mesmo tempo.
+- Nenhuma chamada sai para API de IA. O teste dessa regra procura chave e endereço de serviço externo na configuração e aborta se achar.
+- Modelo, música ou efeito sem licença comercial no registro não entra na pasta do vídeo.
+- Voz e imagem só começam com `aprovacao-roteiro.json`. O YouTube só é chamado com `aprovacao-video.json`.
+- O modo ensaio nunca importa o cliente do YouTube.
+
+### 25.2 Árvore do código
+
+```text
+fabrica/
+  __main__.py          comando
+  config.py            caminhos, modo, trava de rede de IA
+  db.py                SQLite
+  licencas.py          registro e recusa
+  biblia.py            leitura e validação de canal.json
+  fila.py              estado do vídeo e retomada
+  gpu.py               uma geração por vez
+  pauta.py             ideias
+  roteiro.py           roteiro local
+  trava.py             repetição
+  aprovacao.py         as duas aprovações
+  voz.py               narração por bloco
+  imagem.py            cenas no ComfyUI
+  revisao.py           revisão automática
+  montagem.py          FFmpeg, legenda, loudness
+  pacote.py            título, descrição, capítulos, thumbnail
+  canal.py             banner, avatar, descrição
+  youtube.py           OAuth, envio, thumbnail, banner
+  retencao.py          Analytics
+  palito.py            rig 2D, só na segunda fase
+tests/
+  fixtures/            bíblia curta, roteiro, wav, imagem
+```
+
+Os dados de trabalho continuam nas pastas do capítulo 8. O código não grava token, peso de modelo nem vídeo dentro do repositório.
+
+### 25.3 Banco
+
+Uma tabela `videos` guarda id, estado, estrutura, lugar, ameaça, desfecho, gancho, título, caminhos e datas das duas aprovações.
+
+Uma tabela `publicacoes` guarda id do vídeo, id do YouTube, sessão de envio retomável, privacidade e horário.
+
+Uma tabela `retencao` guarda id do YouTube, data da leitura e os pontos de `audienceWatchRatio`.
+
+Uma tabela `licencas` guarda o registro do capítulo 5.
+
+Estados do vídeo, nesta ordem:
+
+```text
+rascunho
+roteiro_pronto
+roteiro_aprovado
+voz_pronta
+cenas_prontas
+revisao_ok
+montado
+pacote_pronto
+video_aprovado
+enviando
+publicado
+falhou
+```
+
+`falhou` guarda a etapa e o motivo. A retomada volta para a etapa que falhou, sem apagar arquivo aprovado.
+
+### 25.4 Etapas de código
+
+| Etapa | Implementar | Pronto quando |
+| --- | --- | --- |
+| 1 | `config.py`, pastas, `.gitignore` para token, modelos e produção | o comando sobe e recusa configuração com chave de IA externa |
+| 2 | `db.py` e os estados | um vídeo de teste nasce em `rascunho` e muda de estado |
+| 3 | `licencas.py` | arquivo sem licença comercial é recusado, com o motivo gravado |
+| 4 | `biblia.py` | `canal.json` incompleto não passa; bíblia completa carrega universo, estruturas e limiares |
+| 5 | `gpu.py` e `fila.py` | a segunda geração espera a primeira; queda no meio retoma a mesma etapa |
+| 6 | `pauta.py` e `roteiro.py` falando com o Ollama local | sai `roteiro.md` com estrutura, lugar, personagens, ameaça, desfecho e gancho no topo |
+| 7 | `trava.py` | as regras do capítulo 10 recusam trio repetido, estrutura seguida, gancho, roteiro e título parecidos |
+| 8 | `aprovacao.py` | sem a sua marca, a fila não sai de `roteiro_pronto` |
+| 9 | `voz.py` | cada bloco vira WAV; bloco refeito não apaga os outros; a narração junta na ordem |
+| 10 | `imagem.py` | cada cena vira imagem local; lugar e personagem usam a ficha da bíblia |
+| 11 | `revisao.py` | cena fora de proporção, personagem trocado ou texto deformado é gerada de novo até 3 vezes e depois para |
+| 12 | `montagem.py` | sai `video.mp4` em 1920 × 1080, com legenda, e loudness entre -15 e -13 LUFS, pico até -1 dBTP |
+| 13 | `pacote.py` | saem título, descrição, capítulos da estrutura usada e `thumb.jpg` com texto em fonte local |
+| 14 | comando único de ensaio | um vídeo sai do zero até `pacote_pronto`, e uma segunda execução não refaz etapa já concluída |
+| 15 | `canal.py` | saem banner 2560 × 1440, avatar e descrição; nada é enviado ainda |
+| 16 | `youtube.py`, só OAuth e leitura do canal | a fábrica renova o token e confirma o id do canal da bíblia |
+| 17 | envio privado, retomável | queda de rede retoma a mesma sessão; segunda execução não cria outro vídeo |
+| 18 | thumbnail, banner e descrição pela API | o Studio mostra a thumbnail e os capítulos do vídeo privado |
+| 19 | agendamento | vídeo aprovado sobe privado com horário; vídeo sem aprovação não sobe |
+| 20 | `retencao.py` | vídeo com 7 dias grava a curva e a pauta seguinte lê essa curva |
+
+As etapas 1 a 14 são a primeira versão. As etapas 15 a 20 só começam depois de um vídeo de ensaio aprovado por você.
+
+### 25.5 Como testar sem depender da placa
+
+As etapas 1 a 5, 7, 8 e a proteção de envio rodam com arquivo de mentira, sem modelo.
+
+- Trava: dois roteiros iguais são recusados; dois roteiros diferentes, no mesmo lugar do universo, passam.
+- Aprovação: apagar `aprovacao-roteiro.json` impede a voz.
+- Retomada: apagar só o WAV do bloco 3 refaz o bloco 3 e mantém os outros.
+- Loudness: um WAV alto demais é corrigido ou barrado.
+- Envio: com o cliente do YouTube substituído por um dublê, a segunda chamada não envia de novo quando `publicacao.json` já tem id.
+
+As etapas 6, 9, 10 e 12 precisam da máquina real. O critério delas é o arquivo que você consegue ler, ouvir ou assistir, não só o teste automático.
+
+### 25.6 O que fica para a segunda fase
+
+Depois dos 10 vídeos aprovados seguidos do formato de regras:
+
+1. `palito.py`: rig 2D, poses e composição sobre o cenário. A revisão passa a ser geométrica, como no capítulo 15.
+2. Clipe curto com Wan 2.2, atrás de uma chave na bíblia, desligada por padrão.
+3. Ajuste dos limiares da trava, com o registro do capítulo 10.
+
+Nada disso entra na primeira versão. A primeira versão termina quando um vídeo de regras, em modo ensaio, chega a `pacote_pronto` e você aprova o roteiro e o vídeo.
