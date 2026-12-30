@@ -42,7 +42,19 @@ def _ts(segundos: float) -> str:
 
 
 def _rodar(cmd: list[str]) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, check=True, capture_output=True, text=True)
+    try:
+        return subprocess.run(cmd, check=True, capture_output=True, text=True)
+    except subprocess.CalledProcessError as exc:
+        detalhe = (exc.stderr or exc.stdout or str(exc)).strip()
+        raise MontagemFalhou(detalhe[-800:] or "o FFmpeg parou na montagem") from exc
+
+
+def caminho_no_filtro(texto: str) -> str:
+    return texto.replace("\\", "/").replace(":", r"\:").replace("'", r"\'")
+
+
+def filtro_legendas(caminho: Path) -> str:
+    return f"subtitles='{caminho_no_filtro(caminho.resolve().as_posix())}'"
 
 
 def medir_loudness(caminho: Path) -> dict:
@@ -78,9 +90,9 @@ def montar(pasta: Path, cenas: list[Path], narracao: Path, legendas: Path) -> Pa
     dur = duracao_wav(narracao) / len(cenas)
     linhas = []
     for cena in cenas:
-        linhas.append(f"file '{cena.resolve()}'")
+        linhas.append(f"file '{cena.resolve().as_posix()}'")
         linhas.append(f"duration {dur:.3f}")
-    linhas.append(f"file '{cenas[-1].resolve()}'")
+    linhas.append(f"file '{cenas[-1].resolve().as_posix()}'")
     lista.write_text("\n".join(linhas), encoding="utf-8")
     bruto = pasta / "video-bruto.mp4"
     _rodar(
@@ -117,7 +129,7 @@ def montar(pasta: Path, cenas: list[Path], narracao: Path, legendas: Path) -> Pa
             "-i",
             str(bruto),
             "-vf",
-            f"subtitles={legendas}",
+            filtro_legendas(legendas),
             "-af",
             "loudnorm=I=-14:TP=-1.0:LRA=11",
             "-c:v",

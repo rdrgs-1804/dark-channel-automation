@@ -172,6 +172,10 @@ def test_refaz_so_o_bloco_apagado(tmp_path):
     assert (pasta / "blocos" / "03.wav").exists()
 
 
+def test_legenda_escapa_caminho_do_windows():
+    assert montagem.caminho_no_filtro(r"C:\Users\Dell\legendas.srt") == r"C\:/Users/Dell/legendas.srt"
+
+
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg ainda não está no PATH")
 def test_loudness_corrige_wav_alto(tmp_path):
     pasta = tmp_path / "video"
