@@ -1,5 +1,6 @@
 import json
 import math
+import shutil
 import struct
 import wave
 from pathlib import Path
@@ -171,6 +172,7 @@ def test_refaz_so_o_bloco_apagado(tmp_path):
     assert (pasta / "blocos" / "03.wav").exists()
 
 
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg ainda não está no PATH")
 def test_loudness_corrige_wav_alto(tmp_path):
     pasta = tmp_path / "video"
     pasta.mkdir()
@@ -194,6 +196,7 @@ def test_comando_iniciar(tmp_path, monkeypatch):
     assert (destino / "producao").is_dir()
 
 
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg ainda não está no PATH")
 def test_ensaio_completo_com_dubles(tmp_path):
     trabalho = garantir_pastas(tmp_path)
     (trabalho / "biblia" / "canal.json").write_text(json.dumps(BIBLIA), encoding="utf-8")

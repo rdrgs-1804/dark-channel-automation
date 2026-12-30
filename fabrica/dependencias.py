@@ -49,6 +49,7 @@ _estado = {
     "itens": [],
 }
 _trava = threading.Lock()
+_placa_cache: dict | None = None
 
 
 def _windows() -> bool:
@@ -59,10 +60,77 @@ def pasta_ferramentas(trabalho: Path) -> Path:
     return trabalho / "ferramentas"
 
 
+def _consultar(comando: list[str]) -> str:
+    try:
+        consulta = subprocess.run(comando, capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    if consulta.returncode != 0:
+        return ""
+    return consulta.stdout
+
+
+def _nomes_das_placas() -> list[str]:
+    nomes: list[str] = []
+    if shutil.which("nvidia-smi"):
+        nomes.extend(
+            linha.strip()
+            for linha in _consultar(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"]).splitlines()
+            if linha.strip()
+        )
+    if _windows():
+        saida = _consultar(
+            [
+                "powershell",
+                "-NoProfile",
+                "-Command",
+                "Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name",
+            ]
+        )
+        nomes.extend(linha.strip() for linha in saida.splitlines() if linha.strip())
+    elif shutil.which("lspci"):
+        for linha in _consultar(["lspci"]).splitlines():
+            if "VGA" in linha or "3D" in linha or "Display" in linha:
+                nomes.append(linha.strip())
+    vistos = []
+    for nome in nomes:
+        if nome not in vistos:
+            vistos.append(nome)
+    return vistos
+
+
+def tipo_da_placa(nome: str) -> str:
+    texto = nome.lower()
+    if "nvidia" in texto or "geforce" in texto or "quadro" in texto or "rtx" in texto:
+        return "nvidia"
+    if "intel" in texto or "arc(tm)" in texto or " arc " in f" {texto} ":
+        return "intel"
+    if "amd" in texto or "radeon" in texto or "advanced micro devices" in texto:
+        return "amd"
+    return "cpu"
+
+
+def placa() -> dict:
+    global _placa_cache
+    if _placa_cache is not None:
+        return dict(_placa_cache)
+    nomes = _nomes_das_placas()
+    escolhida = {"tipo": "cpu", "nome": nomes[0] if nomes else "CPU", "gpu": False}
+    for tipo in ("nvidia", "intel", "amd"):
+        nome = next((item for item in nomes if tipo_da_placa(item) == tipo), None)
+        if nome:
+            escolhida = {"tipo": tipo, "nome": nome, "gpu": True}
+            break
+    _placa_cache = escolhida
+    return dict(escolhida)
+
+
 def tem_nvidia() -> bool:
-    if not shutil.which("nvidia-smi"):
-        return False
-    return subprocess.run(["nvidia-smi"], capture_output=True).returncode == 0
+    return placa()["tipo"] == "nvidia"
+
+
+def tem_gpu() -> bool:
+    return bool(placa()["gpu"])
 
 
 def _achar(raiz: Path, nome: str) -> Path | None:
@@ -94,11 +162,15 @@ def comfy_raiz(trabalho: Path) -> Path | None:
     base = pasta_ferramentas(trabalho) / "comfyui"
     if not base.exists():
         return None
-    for candidato in [base, *base.iterdir()]:
-        if (candidato / "main.py").exists():
-            return candidato
-        if (candidato / "ComfyUI" / "main.py").exists():
-            return candidato / "ComfyUI"
+    candidatos = [base]
+    candidatos.extend(caminho for caminho in base.rglob("main.py"))
+    for candidato in candidatos:
+        raiz = candidato if candidato.is_dir() else candidato.parent
+        if not (raiz / "main.py").exists():
+            continue
+        if _windows() and not _achar(base, "python.exe"):
+            continue
+        return raiz
     return None
 
 
@@ -229,12 +301,67 @@ def _extrair(arquivo: Path, destino: Path) -> None:
             pacote.extractall(destino)
         return
     if nome.endswith(".7z"):
-        import py7zr
-
-        with py7zr.SevenZipFile(arquivo) as pacote:
-            pacote.extractall(destino)
+        _extrair_7z(arquivo, destino)
         return
     raise RuntimeError(f"não sei extrair {arquivo.name}")
+
+
+def _url_7zip_linux() -> str:
+    pedido = urllib.request.Request(
+        "https://api.github.com/repos/ip7z/7zip/releases/latest",
+        headers={"User-Agent": "fabrica-dark", "Accept": "application/vnd.github+json"},
+    )
+    try:
+        with urllib.request.urlopen(pedido, timeout=30) as resposta:
+            dados = json.loads(resposta.read().decode())
+        for asset in dados.get("assets", []):
+            nome = str(asset.get("name", ""))
+            if nome.endswith("-linux-x64.tar.xz"):
+                return str(asset["browser_download_url"])
+    except Exception:
+        pass
+    return "https://github.com/ip7z/7zip/releases/latest/download/7z2607-linux-x64.tar.xz"
+
+
+def _extrator_7z(trabalho: Path) -> Path:
+    for nome in ("7z", "7zz", "7zr", "7zr.exe", "7z.exe"):
+        encontrado = shutil.which(nome)
+        if encontrado:
+            return Path(encontrado)
+    local = pasta_ferramentas(trabalho) / "7zip"
+    existente = _achar(local, "7zr.exe" if _windows() else "7zz")
+    if existente:
+        return existente
+    if _windows():
+        destino = local / "7zr.exe"
+        _baixar("https://www.7-zip.org/a/7zr.exe", destino, "7-Zip")
+        return destino
+    arquivo = local / "7zip-linux.tar.xz"
+    _baixar(_url_7zip_linux(), arquivo, "7-Zip")
+    _extrair(arquivo, local)
+    binario = _achar(local, "7zz")
+    if not binario:
+        raise RuntimeError("7-Zip baixou, mas o extrator não apareceu")
+    binario.chmod(binario.stat().st_mode | 0o111)
+    return binario
+
+
+def _trabalho_do_destino(destino: Path) -> Path:
+    if destino.parent.name == "ferramentas":
+        return destino.parent.parent
+    return destino.parent
+
+
+def _extrair_7z(arquivo: Path, destino: Path) -> None:
+    extrator = _extrator_7z(_trabalho_do_destino(destino))
+    resultado = subprocess.run(
+        [str(extrator), "x", str(arquivo), f"-o{destino}", "-y"],
+        capture_output=True,
+        text=True,
+    )
+    if resultado.returncode != 0:
+        detalhe = (resultado.stderr or resultado.stdout or "falha ao extrair").strip()
+        raise RuntimeError("não foi possível extrair o pacote: " + detalhe[:400])
 
 
 def _espaco_livre(caminho: Path) -> int:
@@ -296,6 +423,9 @@ def iniciar_ollama(trabalho: Path) -> None:
     ambiente = os.environ.copy()
     ambiente["OLLAMA_MODELS"] = str(trabalho / "modelos" / "ollama")
     ambiente["OLLAMA_HOST"] = "127.0.0.1:11434"
+    if placa()["tipo"] in ("intel", "amd"):
+        ambiente["OLLAMA_VULKAN"] = "1"
+        ambiente["OLLAMA_IGPU_ENABLE"] = "1"
     subprocess.Popen(
         [str(binario), "serve"],
         cwd=str(binario.parent),
@@ -331,13 +461,27 @@ def _instalar_comfy(trabalho: Path) -> None:
     if comfy_raiz(trabalho):
         return
     destino = pasta_ferramentas(trabalho) / "comfyui"
+    if destino.exists() and comfy_raiz(trabalho) is None:
+        shutil.rmtree(destino)
     if _windows():
         arquivo = pasta_ferramentas(trabalho) / "comfyui.7z"
-        _baixar(
-            "https://github.com/Comfy-Org/ComfyUI/releases/latest/download/ComfyUI_windows_portable_nvidia.7z",
-            arquivo,
-            "ComfyUI",
-        )
+        marca = pasta_ferramentas(trabalho) / "comfyui.pacote"
+        pacote = {
+            "nvidia": "ComfyUI_windows_portable_nvidia.7z",
+            "intel": "ComfyUI_windows_portable_intel.7z",
+            "amd": "ComfyUI_windows_portable_amd.7z",
+            "cpu": "ComfyUI_windows_portable_nvidia.7z",
+        }[placa()["tipo"]]
+        mesmo_pacote = marca.exists() and marca.read_text(encoding="utf-8").strip() == pacote
+        if not mesmo_pacote or not arquivo.exists() or arquivo.stat().st_size < 1_000_000:
+            if arquivo.exists():
+                arquivo.unlink()
+            _baixar(
+                "https://github.com/Comfy-Org/ComfyUI/releases/latest/download/" + pacote,
+                arquivo,
+                "ComfyUI",
+            )
+            marca.write_text(pacote, encoding="utf-8")
         _marcar(mensagem="Extraindo ComfyUI")
         _extrair(arquivo, destino)
     else:
@@ -380,16 +524,36 @@ def iniciar_comfy(trabalho: Path) -> None:
     python = python_comfy(trabalho)
     if raiz is None or python is None:
         raise RuntimeError("ComfyUI ainda não está instalado")
-    comando = [str(python), "-s", str(raiz / "main.py"), "--listen", "127.0.0.1", "--port", "8188"]
+    comando = [
+        str(python),
+        "-s",
+        str(raiz / "main.py"),
+        "--listen",
+        "127.0.0.1",
+        "--port",
+        "8188",
+        "--disable-auto-launch",
+    ]
     if _windows():
         comando.append("--windows-standalone-build")
-    if not tem_nvidia():
+    usar_cpu = not tem_gpu()
+    if usar_cpu:
         comando.append("--cpu")
-    subprocess.Popen(comando, cwd=str(raiz), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    processo = subprocess.Popen(comando, cwd=str(raiz), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(60):
         if _responde("http://127.0.0.1:8188/system_stats"):
             return
+        if processo.poll() is not None:
+            break
         time.sleep(1)
+    if not usar_cpu:
+        processo.terminate()
+        comando.append("--cpu")
+        processo = subprocess.Popen(comando, cwd=str(raiz), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(60):
+            if _responde("http://127.0.0.1:8188/system_stats"):
+                return
+            time.sleep(1)
     raise RuntimeError("ComfyUI não respondeu depois de iniciar")
 
 

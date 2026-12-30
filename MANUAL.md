@@ -614,7 +614,7 @@ Comece pelo formato de regras.
 
 | Passo | Fazer | Pronto quando |
 | --- | --- | --- |
-| 1 | Ver a GPU com `nvidia-smi`, o sistema e o espaço em disco | você sabe o que cabe na placa |
+| 1 | Ver a GPU no painel ou no sistema, NVIDIA, Intel ou AMD, e o espaço em disco | você sabe o que cabe na placa |
 | 2 | Instalar Python, FFmpeg, Ollama e ComfyUI | cada um responde sem internet |
 | 3 | Conferir a licença de cada modelo, voz, música e efeito e gravar o registro | nenhum item de uso não comercial entrou |
 | 4 | Escrever a bíblia e o universo em `canal.json` | nome, voz, lugares, personagens, estruturas e proibições definidos |

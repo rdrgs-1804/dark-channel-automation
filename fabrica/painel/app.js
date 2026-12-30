@@ -48,9 +48,11 @@ function desenhar(dados) {
     return `<li class="${classe}"><strong>${seguro(passo.nome)}</strong><div class="ajuda">${seguro(passo.explica)}</div></li>`;
   }).join("");
 
-  document.getElementById("gpu").textContent = dados.gpu
-    ? "Placa NVIDIA encontrada. O download usa os pacotes de GPU."
-    : "Nenhuma placa NVIDIA apareceu. O download ainda acontece, mas a geração fica lenta ou pode não caber.";
+  const placa = dados.gpu || {};
+  const nomes = { nvidia: "NVIDIA", intel: "Intel", amd: "AMD" };
+  document.getElementById("gpu").textContent = placa.gpu
+    ? "Placa " + (nomes[placa.tipo] || placa.tipo) + " encontrada: " + placa.nome + ". O download usa o pacote dessa placa."
+    : "Nenhuma placa de vídeo apareceu. O download ainda acontece, e a geração usa o processador.";
   document.getElementById("dependencias").innerHTML = (dados.dependencias || []).map((item) => (
     `<li><span>${seguro(item.nome)}<div class="ajuda">${seguro(item.para)} · ${seguro(item.tamanho)}</div></span><span class="${item.ok ? "ok" : "falta"}">${item.ok ? "pronto" : "faltando"}</span></li>`
   )).join("");

@@ -1,3 +1,2 @@
 pillow
 pytest
-py7zr

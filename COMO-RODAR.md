@@ -10,15 +10,10 @@ A fábrica escreve o roteiro, grava a voz, desenha as cenas e monta o vídeo na 
 - Python 3.10 ou mais novo, com a opção de adicionar o Python ao PATH marcada na instalação
 - Internet na primeira vez, para baixar as ferramentas e os modelos
 - Cerca de 45 GB livres no disco
-- Placa NVIDIA, de preferência com 16 GB de memória. Sem ela o download ainda acontece, mas a geração fica lenta ou pode não caber
+- Uma placa NVIDIA, Intel Arc ou AMD, de preferência com 16 GB de memória. O comando `nvidia-smi` só existe em máquina NVIDIA. A fábrica reconhece Intel e AMD pelo próprio Windows
+- Sem placa de vídeo o download ainda acontece, e a geração usa o processador, bem mais lenta
 
-Para conferir a placa, abra o Prompt de Comando e rode:
-
-```bat
-nvidia-smi
-```
-
-Se o comando mostrar o nome da placa e a memória, a GPU está visível.
+O painel mostra o nome da placa que encontrou. Não é preciso rodar `nvidia-smi` para começar.
 
 ## 2. Pegar o projeto
 
@@ -50,6 +45,8 @@ python -m fabrica painel
 
 O painel abre no navegador. Deixe essa janela aberta enquanto usa a fábrica.
 
+Se a porta 8765 já estiver ocupada, a fábrica usa a próxima porta livre e mostra o endereço novo na janela do Prompt.
+
 ## 4. Baixar o que falta
 
 No painel, clique em **Baixar o que falta**.
@@ -59,7 +56,8 @@ A fábrica baixa para a pasta `trabalho/`:
 - FFmpeg, para montar o vídeo
 - Ollama e o modelo Qwen3, para o roteiro
 - Kokoro, para a narração em português
-- ComfyUI e os pesos do Z-Image-Turbo, para as cenas
+- ComfyUI no pacote da sua placa, NVIDIA, Intel ou AMD, e os pesos do Z-Image-Turbo, para as cenas
+- o 7-Zip, se ainda não estiver na máquina, para abrir o pacote do ComfyUI
 - o workflow que liga o texto de cada cena
 
 O download passa de 30 GB. O painel mostra o andamento. Espere a mensagem de que as dependências ficaram prontas.
@@ -127,8 +125,11 @@ Essa pasta não entra no Git.
 O painel mostra o motivo no vídeo e no histórico.
 
 - **Ollama não respondeu**: o download não terminou, ou o Ollama não está aberto. Rode de novo **Baixar o que falta**.
+- **Placa Intel ou AMD e o roteiro ficou lento**: feche o Ollama que já estava aberto e rode **Baixar o que falta** de novo, para ele subir usando a placa.
 - **Kokoro não está instalado**: o pacote da voz não entrou. Rode o download de novo.
 - **ComfyUI não respondeu**: o ComfyUI não subiu. Rode o download de novo e espere o motor ligar.
+- **não foi possível extrair o pacote**: o 7-Zip não abriu o arquivo. Rode **Baixar o que falta** de novo. A fábrica baixa o extrator e tenta outra vez.
+- **A porta 8765 já estava ocupada**: use o endereço novo que a janela mostrou.
 - **Faltam cerca de 45 GB livres**: libere espaço e tente outra vez.
 - **Parou com erro**: abra o vídeo e clique em **Retomar este vídeo**. A fábrica volta da etapa que falhou.
 

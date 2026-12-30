@@ -34,7 +34,7 @@ Quando o painel disser que o roteiro está pronto, leia o texto na própria tela
 - ComfyUI e os pesos Apache 2.0 do Z-Image-Turbo, para as cenas
 - o workflow em `trabalho/comfy-workflow.json`, com o nó `FABRICA_PROMPT`
 
-Modelos sem licença comercial, como FLUX.2 klein 9B e FLUX dev, ficam de fora. Se a placa NVIDIA não aparecer, o painel avisa: o download segue, mas a geração não usa GPU.
+Modelos sem licença comercial, como FLUX.2 klein 9B e FLUX dev, ficam de fora. A fábrica reconhece placa NVIDIA, Intel Arc ou AMD mesmo sem o comando `nvidia-smi`, baixa o ComfyUI dessa placa e mostra o nome no painel. Sem placa de vídeo, o download segue e a geração usa o processador.
 
 O mesmo download também sai pelo terminal:
 

@@ -185,7 +185,7 @@ class FabricaPainel:
             "historico": [dict(linha) for linha in db.listar_eventos(conn)],
             "dependencias": dependencias.catalogo(self.trabalho),
             "instalacao": dependencias.estado_instalacao(),
-            "gpu": dependencias.tem_nvidia(),
+            "gpu": dependencias.placa(),
         }
 
     def _video(self, linha) -> dict:
@@ -371,11 +371,25 @@ def criar_handler(painel: FabricaPainel):
     return Handler
 
 
-def servir(trabalho: Path, host: str = "127.0.0.1", porta: int = 8765, abrir: bool = True) -> None:
+def abrir_servidor(trabalho: Path, host: str = "127.0.0.1", porta: int = 8765):
     painel = FabricaPainel(trabalho)
-    servidor = ThreadingHTTPServer((host, porta), criar_handler(painel))
-    url = f"http://{host}:{porta}/"
-    print(f"Painel da fábrica em {url}")
+    ultimo_erro: OSError | None = None
+    for candidata in range(porta, porta + 20):
+        try:
+            servidor = ThreadingHTTPServer((host, candidata), criar_handler(painel))
+            return servidor, candidata
+        except OSError as exc:
+            ultimo_erro = exc
+    raise RuntimeError("não achei uma porta livre para o painel") from ultimo_erro
+
+
+def servir(trabalho: Path, host: str = "127.0.0.1", porta: int = 8765, abrir: bool = True) -> None:
+    servidor, escolhida = abrir_servidor(trabalho, host, porta)
+    url = f"http://{host}:{escolhida}/"
+    if escolhida != porta:
+        print(f"A porta {porta} já estava ocupada. Painel da fábrica em {url}")
+    else:
+        print(f"Painel da fábrica em {url}")
     if abrir:
         webbrowser.open(url)
     servidor.serve_forever()

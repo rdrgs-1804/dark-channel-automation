@@ -3,7 +3,7 @@ import threading
 from http.client import HTTPConnection
 from pathlib import Path
 
-from fabrica.painel import FabricaPainel, criar_handler
+from fabrica.painel import FabricaPainel, abrir_servidor, criar_handler
 from http.server import ThreadingHTTPServer
 
 
@@ -40,6 +40,8 @@ def test_painel_explica_o_estado_vazio(tmp_path):
         assert dados["videos"] == []
         assert dados["preparado"] is False
         assert dados["passos"][0]["nome"] == "Roteiro"
+        assert "tipo" in dados["gpu"]
+        assert "nome" in dados["gpu"]
     finally:
         servidor.shutdown()
 
@@ -62,3 +64,17 @@ def test_preparar_e_recusar_origem_externa(tmp_path):
         assert (tmp_path / "biblia" / "canal.json").exists()
     finally:
         servidor.shutdown()
+
+
+def test_painel_usa_a_proxima_porta_livre(tmp_path):
+    ocupado = ThreadingHTTPServer(("127.0.0.1", 0), criar_handler(FabricaPainel(tmp_path / "ocupado")))
+    porta = ocupado.server_address[1]
+    try:
+        servidor, escolhida = abrir_servidor(tmp_path / "livre", porta=porta)
+        try:
+            assert escolhida != porta
+            assert escolhida > porta
+        finally:
+            servidor.server_close()
+    finally:
+        ocupado.server_close()
