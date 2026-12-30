@@ -75,6 +75,7 @@ def rodar(
             return "falhou"
         db.gravar_ficha(conn, video_id, ficha)
         db.mudar_estado(conn, video_id, "roteiro_pronto")
+        db.registrar_evento(conn, "Roteiro pronto. Leia e aprove antes da voz.", video_id=video_id, etapa="roteiro")
         video = db.obter_video(conn, video_id)
 
     if video["estado"] == "roteiro_pronto":
@@ -88,6 +89,7 @@ def rodar(
         )
         conn.commit()
         db.mudar_estado(conn, video_id, "roteiro_aprovado")
+        db.registrar_evento(conn, "Roteiro aprovado. A voz pode começar.", video_id=video_id, etapa="aprovacao_roteiro")
         video = db.obter_video(conn, video_id)
 
     if video["estado"] == "roteiro_aprovado":
@@ -103,6 +105,7 @@ def rodar(
                 sintetizar=sintetizar or voz.sintetizar_bloco,
             )
         db.mudar_estado(conn, video_id, "voz_pronta")
+        db.registrar_evento(conn, "Narração gravada por bloco.", video_id=video_id, etapa="voz")
         video = db.obter_video(conn, video_id)
 
     if video["estado"] == "voz_pronta":
@@ -120,6 +123,7 @@ def rodar(
                         config, biblia, destino, ficha["lugar"], ficha["personagens"], bloco
                     )
         db.mudar_estado(conn, video_id, "cenas_prontas")
+        db.registrar_evento(conn, "Cenas geradas.", video_id=video_id, etapa="imagem")
         video = db.obter_video(conn, video_id)
 
     if video["estado"] == "cenas_prontas":
@@ -152,6 +156,7 @@ def rodar(
             fila.falhar(conn, video_id, "revisao", "cena reprovada depois de 3 tentativas")
             return "falhou"
         db.mudar_estado(conn, video_id, "revisao_ok")
+        db.registrar_evento(conn, "Revisão das cenas passou.", video_id=video_id, etapa="revisao")
         video = db.obter_video(conn, video_id)
 
     if video["estado"] == "revisao_ok":
@@ -161,6 +166,7 @@ def rodar(
         cenas = sorted((pasta / "cenas").glob("*.png"))
         montagem.montar(pasta, cenas, pasta / "narracao.wav", legendas)
         db.mudar_estado(conn, video_id, "montado")
+        db.registrar_evento(conn, "Vídeo montado com legenda e volume conferido.", video_id=video_id, etapa="montagem")
         video = db.obter_video(conn, video_id)
 
     if video["estado"] == "montado":
@@ -171,6 +177,7 @@ def rodar(
         cenas = sorted((pasta / "cenas").glob("*.png"))
         pacote.gerar(pasta, ficha, textos, duracoes, cenas[0])
         db.mudar_estado(conn, video_id, "pacote_pronto")
+        db.registrar_evento(conn, "Pacote pronto. Assista ao vídeo antes de aprovar.", video_id=video_id, etapa="pacote")
         video = db.obter_video(conn, video_id)
 
     if video["estado"] == "pacote_pronto":
@@ -184,6 +191,7 @@ def rodar(
         )
         conn.commit()
         db.mudar_estado(conn, video_id, "video_aprovado")
+        db.registrar_evento(conn, "Vídeo aprovado. O envio ao YouTube ainda não faz parte desta versão.", video_id=video_id, etapa="aprovacao_video")
         return "video_aprovado"
 
     return db.obter_video(conn, video_id)["estado"]

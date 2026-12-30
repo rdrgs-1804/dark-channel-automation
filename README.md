@@ -1,49 +1,63 @@
 # Fábrica Dark
 
-Fábrica local para canal dark no YouTube. O manual está em [MANUAL.md](MANUAL.md). Esta versão implementa as etapas 1 a 14 do capítulo 25: modo ensaio do formato de regras, até o pacote pronto. YouTube, banner pela API e retenção ficam para depois do primeiro vídeo aprovado.
+Fábrica local para um canal dark de regras de terror. O modelo roda na sua máquina. Esta versão ensaia o vídeo até o pacote pronto e para duas vezes: uma para você ler o roteiro, outra para você assistir. O YouTube entra só depois desse primeiro vídeo aprovado.
 
-Os dados de trabalho ficam em `trabalho/`, fora do Git. O código fica no pacote `fabrica/`.
+O manual completo está em [MANUAL.md](MANUAL.md).
 
-## Rodar
+## Abrir o painel
 
-```bash
-python3 -m pip install -r requirements.txt
-python3 -m fabrica iniciar
-cp exemplos/canal.json trabalho/biblia/canal.json
-python3 -m fabrica licenca --nome kokoro --licenca Apache-2.0 --comercial sim
-python3 -m fabrica licenca --nome z-image-turbo --licenca Apache-2.0 --comercial sim
-python3 -m fabrica ensaio --id video-001
-```
+No Windows, dê dois cliques em `abrir-painel.bat`.
 
-O ensaio para em `roteiro_pronto`. Leia `trabalho/producao/video-001/roteiro.md` e, se aprovar:
+No terminal:
 
 ```bash
-python3 -m fabrica aprovar --id video-001 --tipo roteiro --marca "seu nome"
-python3 -m fabrica ensaio --id video-001
+python -m pip install -r requirements.txt
+python -m fabrica painel
 ```
 
-O segundo ensaio para em `pacote_pronto`. Assista ao vídeo e, se aprovar:
+O painel abre no navegador. Nele você vê:
 
-```bash
-python3 -m fabrica aprovar --id video-001 --tipo video --marca "seu nome"
-python3 -m fabrica ensaio --id video-001
-```
+- o passo atual
+- se Ollama, Kokoro, ComfyUI e FFmpeg estão ligados
+- o histórico dos vídeos
+- o que a fábrica acabou de fazer
+
+Na primeira vez, use **Preparar bíblia e licenças**. Isso copia `exemplos/canal.json` e registra Kokoro e Z-Image-Turbo como Apache 2.0. Depois escolha um nome, como `video-001`, e rode o ensaio.
+
+Quando o painel disser que o roteiro está pronto, leia o texto na própria tela. Se estiver bom, escreva sua marca e aprove. A fábrica só então grava a voz e as cenas. Quando o vídeo aparecer, assista e aprove do mesmo jeito.
 
 ## O que precisa estar ligado
 
-- Ollama em `http://127.0.0.1:11434`, com o modelo da bíblia
-- Kokoro instalado no Python, para a voz
-- ComfyUI em `http://127.0.0.1:8188`, com o workflow em `trabalho/comfy-workflow.json` e um nó de texto chamado `FABRICA_PROMPT`
+- Ollama em `http://127.0.0.1:11434`, com o modelo `qwen3` ou o modelo gravado em `trabalho/config.json`
+- Kokoro instalado no Python
+- ComfyUI em `http://127.0.0.1:8188`
+- o workflow em `trabalho/comfy-workflow.json`, com um nó de texto chamado `FABRICA_PROMPT`
 - FFmpeg
 
-Sem GPU e sem esses motores locais, o ensaio para na etapa que depende deles. Os testes não precisam da placa:
+Sem esses motores o painel mostra o que falta e o ensaio para nessa etapa.
+
+## Comandos
 
 ```bash
-python3 -m pytest
+python -m fabrica iniciar
+python -m fabrica ensaio --id video-001
+python -m fabrica aprovar --id video-001 --tipo roteiro --marca "seu nome"
+python -m fabrica status --id video-001
+python -m fabrica painel
+```
+
+Os arquivos de cada vídeo ficam em `trabalho/producao/<id>/`. Essa pasta não entra no Git.
+
+## Testes
+
+Os testes não precisam de placa de vídeo:
+
+```bash
+python -m pytest
 ```
 
 ## Como ler o manual
 
-1. Comece pelo formato de regras, no capítulo 3.
-2. Confira licenças no capítulo 5 antes de baixar modelo.
-3. O capítulo 25 é a ordem do código. O capítulo 21 é a montagem depois que o programa existir.
+1. Capítulo 3: o formato de regras.
+2. Capítulo 5: licença de cada modelo, antes de baixar.
+3. Capítulo 25: a ordem do código. Esta versão cobre as etapas 1 a 14.

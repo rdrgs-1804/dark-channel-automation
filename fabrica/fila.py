@@ -36,3 +36,4 @@ def etapa_atual(conn: sqlite3.Connection, video_id: str) -> str:
 
 def falhar(conn: sqlite3.Connection, video_id: str, etapa: str, motivo: str) -> None:
     db.mudar_estado(conn, video_id, "falhou", etapa_falha=etapa, motivo=motivo)
+    db.registrar_evento(conn, motivo, video_id=video_id, etapa=etapa)

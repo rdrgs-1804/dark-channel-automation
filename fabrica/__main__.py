@@ -10,16 +10,23 @@ from fabrica import aprovacao, db, licencas
 from fabrica.biblia import BibliaInvalida, carregar
 from fabrica.config import ConfiguracaoRecusada, carregar_config, garantir_pastas, pasta_video, trabalho_atual
 from fabrica.montagem import MontagemFalhou
+from fabrica.painel import servir
 from fabrica.pipeline import rodar
 from fabrica.roteiro import MotorLocalAusente
 from fabrica.voz import VozIndisponivel
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="fabrica")
-    sub = parser.add_subparsers(dest="comando", required=True)
+    parser = argparse.ArgumentParser(
+        prog="fabrica",
+        description="Fábrica local. Sem comando, abre o painel.",
+    )
+    sub = parser.add_subparsers(dest="comando")
 
     sub.add_parser("iniciar", help="cria as pastas de trabalho")
+    painel = sub.add_parser("painel", help="abre a tela local da fábrica")
+    painel.add_argument("--porta", type=int, default=8765)
+    painel.add_argument("--sem-navegador", action="store_true")
 
     lic = sub.add_parser("licenca", help="registra uma licença")
     lic.add_argument("--nome", required=True)
@@ -38,8 +45,15 @@ def main(argv: list[str] | None = None) -> int:
     status.add_argument("--id", required=True)
 
     args = parser.parse_args(argv)
+    if args.comando is None:
+        args.comando = "painel"
+        args.porta = 8765
+        args.sem_navegador = False
     try:
         trabalho = garantir_pastas(trabalho_atual())
+        if args.comando == "painel":
+            servir(trabalho, porta=args.porta, abrir=not args.sem_navegador)
+            return 0
         config = carregar_config(trabalho)
         conn = db.conectar(trabalho / "fabrica.sqlite")
         if args.comando == "iniciar":

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fábrica Dark</title>
+  <link rel="stylesheet" href="/painel/estilo.css">
+</head>
+<body>
+  <header>
+    <div>
+      <p class="marca">Fábrica Dark</p>
+      <h1>O que está acontecendo agora</h1>
+    </div>
+    <p id="modo" class="selo">modo ensaio</p>
+  </header>
+
+  <main>
+    <section class="agora" id="agora">
+      <p class="olho">Carregando o painel…</p>
+    </section>
+
+    <section>
+      <h2>Passos deste vídeo</h2>
+      <ol id="passos" class="passos"></ol>
+    </section>
+
+    <section class="grade">
+      <div>
+        <h2>Motores desta máquina</h2>
+        <ul id="motores" class="lista"></ul>
+      </div>
+      <div>
+        <h2>Começar</h2>
+        <p class="ajuda">A fábrica só usa modelo local. Ela para no roteiro e de novo no vídeo pronto. A aprovação é sua.</p>
+        <div id="preparo"></div>
+        <form id="novo">
+          <label for="video-id">Nome do vídeo</label>
+          <input id="video-id" name="id" value="video-001" autocomplete="off">
+          <button type="submit">Rodar ensaio</button>
+        </form>
+        <p id="aviso" class="aviso" hidden></p>
+      </div>
+    </section>
+
+    <section id="detalhe" hidden>
+      <h2>Vídeo aberto</h2>
+      <div id="ficha"></div>
+      <div id="aprovacao"></div>
+      <pre id="roteiro" hidden></pre>
+      <video id="player" controls hidden></video>
+      <img id="thumb" alt="Thumbnail do vídeo" hidden>
+    </section>
+
+    <section>
+      <h2>Histórico dos vídeos</h2>
+      <div id="historico-vazio" class="vazio">Nenhum vídeo ainda. Prepare a bíblia e rode o primeiro ensaio.</div>
+      <table id="tabela" hidden>
+        <thead>
+          <tr>
+            <th>Vídeo</th>
+            <th>Estado</th>
+            <th>Título</th>
+            <th>Lugar</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Histórico do que a fábrica fez</h2>
+      <ol id="eventos" class="eventos"></ol>
+    </section>
+  </main>
+  <script src="/painel/app.js"></script>
+</body>
+</html>

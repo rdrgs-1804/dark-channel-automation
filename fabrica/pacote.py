@@ -35,8 +35,23 @@ def montar_thumb(cena: Path, texto: str, destino: Path) -> None:
         imagem = base.convert("RGB").resize((1920, 1080))
     desenho = ImageDraw.Draw(imagem)
     fonte = _fonte(72)
-    desenho.rectangle((40, 860, 1880, 1040), fill=(0, 0, 0))
-    desenho.text((60, 900), texto[:42], font=fonte, fill=(255, 255, 255))
+    palavras = texto.split()
+    linhas = []
+    atual = ""
+    for palavra in palavras:
+        tentativa = f"{atual} {palavra}".strip()
+        if desenho.textlength(tentativa, font=fonte) <= 1760:
+            atual = tentativa
+        else:
+            if atual:
+                linhas.append(atual)
+            atual = palavra
+    if atual:
+        linhas.append(atual)
+    linhas = linhas[:2]
+    desenho.rectangle((40, 820, 1880, 1040), fill=(0, 0, 0))
+    for indice, linha in enumerate(linhas):
+        desenho.text((60, 850 + indice * 84), linha, font=fonte, fill=(255, 255, 255))
     imagem.save(destino, quality=90)
 
 
