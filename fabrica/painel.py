@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from fabrica import aprovacao, db, fila, licencas
+from fabrica import aprovacao, db, dependencias, fila, licencas
 from fabrica.biblia import BibliaInvalida, carregar
 from fabrica.config import ROOT, carregar_config, garantir_pastas, pasta_video
 from fabrica.pipeline import rodar
@@ -112,6 +112,7 @@ class FabricaPainel:
         return self.retrato()
 
     def retrato(self, video_id: str | None = None) -> dict:
+        dependencias.aplicar_ambiente(self.trabalho)
         config = carregar_config(self.trabalho)
         conn = self.conexao()
         biblia = None
@@ -182,6 +183,9 @@ class FabricaPainel:
             "atual": atual,
             "eventos": [dict(linha) for linha in db.listar_eventos(conn, atual["id"] if atual else None)],
             "historico": [dict(linha) for linha in db.listar_eventos(conn)],
+            "dependencias": dependencias.catalogo(self.trabalho),
+            "instalacao": dependencias.estado_instalacao(),
+            "gpu": dependencias.tem_nvidia(),
         }
 
     def _video(self, linha) -> dict:
@@ -313,6 +317,9 @@ def criar_handler(painel: FabricaPainel):
             try:
                 if self.path == "/api/preparar":
                     _json(self, 200, painel.preparar())
+                    return
+                if self.path == "/api/baixar":
+                    _json(self, 200, dependencias.iniciar_baixamento(painel.trabalho))
                     return
                 if self.path == "/api/ensaio":
                     _json(self, 200, painel.iniciar_ensaio(str(dados.get("id", "")).strip()))

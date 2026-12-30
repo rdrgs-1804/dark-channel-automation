@@ -64,6 +64,8 @@ input, button {
 }
 button { background: var(--foco); color: #1a140c; border: 0; cursor: pointer; font-weight: 650; }
 button.secundario { background: transparent; color: var(--texto); border: 1px solid var(--linha); }
+button:disabled { opacity: 0.55; cursor: wait; }
+#baixar { margin-top: 12px; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--linha); }
 tbody tr { cursor: pointer; }

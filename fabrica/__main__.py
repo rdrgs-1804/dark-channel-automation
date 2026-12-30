@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 
-from fabrica import aprovacao, db, licencas
+from fabrica import aprovacao, db, dependencias, licencas
 from fabrica.biblia import BibliaInvalida, carregar
 from fabrica.config import ConfiguracaoRecusada, carregar_config, garantir_pastas, pasta_video, trabalho_atual
 from fabrica.montagem import MontagemFalhou
@@ -27,6 +28,7 @@ def main(argv: list[str] | None = None) -> int:
     painel = sub.add_parser("painel", help="abre a tela local da fábrica")
     painel.add_argument("--porta", type=int, default=8765)
     painel.add_argument("--sem-navegador", action="store_true")
+    sub.add_parser("baixar", help="baixa as dependências locais que faltam")
 
     lic = sub.add_parser("licenca", help="registra uma licença")
     lic.add_argument("--nome", required=True)
@@ -51,6 +53,11 @@ def main(argv: list[str] | None = None) -> int:
         args.sem_navegador = False
     try:
         trabalho = garantir_pastas(trabalho_atual())
+        dependencias.aplicar_ambiente(trabalho)
+        if args.comando == "baixar":
+            dependencias.baixar(trabalho)
+            print(dependencias.estado_instalacao()["mensagem"])
+            return 0
         if args.comando == "painel":
             servir(trabalho, porta=args.porta, abrir=not args.sem_navegador)
             return 0
@@ -94,6 +101,8 @@ def main(argv: list[str] | None = None) -> int:
         VozIndisponivel,
         MontagemFalhou,
         ValueError,
+        RuntimeError,
+        subprocess.CalledProcessError,
     ) as exc:
         print(str(exc), file=sys.stderr)
         return 1

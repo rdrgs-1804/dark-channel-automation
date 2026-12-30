@@ -48,6 +48,26 @@ function desenhar(dados) {
     return `<li class="${classe}"><strong>${seguro(passo.nome)}</strong><div class="ajuda">${seguro(passo.explica)}</div></li>`;
   }).join("");
 
+  document.getElementById("gpu").textContent = dados.gpu
+    ? "Placa NVIDIA encontrada. O download usa os pacotes de GPU."
+    : "Nenhuma placa NVIDIA apareceu. O download ainda acontece, mas a geração fica lenta ou pode não caber.";
+  document.getElementById("dependencias").innerHTML = (dados.dependencias || []).map((item) => (
+    `<li><span>${seguro(item.nome)}<div class="ajuda">${seguro(item.para)} · ${seguro(item.tamanho)}</div></span><span class="${item.ok ? "ok" : "falta"}">${item.ok ? "pronto" : "faltando"}</span></li>`
+  )).join("");
+  const instalacao = dados.instalacao || {};
+  document.getElementById("instalacao").textContent = instalacao.erro || instalacao.mensagem || "Nada sendo baixado agora.";
+  const botaoBaixar = document.getElementById("baixar");
+  botaoBaixar.disabled = Boolean(instalacao.rodando);
+  botaoBaixar.onclick = async () => {
+    try {
+      await ler("/api/baixar", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      aviso("");
+      await atualizar();
+    } catch (erro) {
+      aviso(erro.message);
+    }
+  };
+
   document.getElementById("motores").innerHTML = dados.motores.map((motor) => (
     `<li><span>${seguro(motor.nome)}<div class="ajuda">${seguro(motor.para)}</div></span><span class="${motor.ok ? "ok" : "falta"}">${motor.ok ? "ligado" : "faltando"}</span></li>`
   )).join("");

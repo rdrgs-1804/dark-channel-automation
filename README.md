@@ -22,19 +22,25 @@ O painel abre no navegador. Nele você vê:
 - o histórico dos vídeos
 - o que a fábrica acabou de fazer
 
-Na primeira vez, use **Preparar bíblia e licenças**. Isso copia `exemplos/canal.json` e registra Kokoro e Z-Image-Turbo como Apache 2.0. Depois escolha um nome, como `video-001`, e rode o ensaio.
+Na primeira vez, use **Baixar o que falta**. A fábrica baixa FFmpeg, Ollama, Qwen3, Kokoro, ComfyUI e Z-Image-Turbo para a pasta `trabalho/`, confere a licença comercial e liga os motores locais. O download passa de 30 GB e precisa de internet só nessa hora. Depois use **Preparar bíblia e licenças**, escolha um nome, como `video-001`, e rode o ensaio.
 
 Quando o painel disser que o roteiro está pronto, leia o texto na própria tela. Se estiver bom, escreva sua marca e aprove. A fábrica só então grava a voz e as cenas. Quando o vídeo aparecer, assista e aprove do mesmo jeito.
 
-## O que precisa estar ligado
+## O que o download instala
 
-- Ollama em `http://127.0.0.1:11434`, com o modelo `qwen3` ou o modelo gravado em `trabalho/config.json`
-- Kokoro instalado no Python
-- ComfyUI em `http://127.0.0.1:8188`
-- o workflow em `trabalho/comfy-workflow.json`, com um nó de texto chamado `FABRICA_PROMPT`
-- FFmpeg
+- FFmpeg, para montar o vídeo
+- Ollama e o modelo `qwen3`, para o roteiro
+- Kokoro, com a voz `pf_dora`, para a narração
+- ComfyUI e os pesos Apache 2.0 do Z-Image-Turbo, para as cenas
+- o workflow em `trabalho/comfy-workflow.json`, com o nó `FABRICA_PROMPT`
 
-Sem esses motores o painel mostra o que falta e o ensaio para nessa etapa.
+Modelos sem licença comercial, como FLUX.2 klein 9B e FLUX dev, ficam de fora. Se a placa NVIDIA não aparecer, o painel avisa: o download segue, mas a geração não usa GPU.
+
+O mesmo download também sai pelo terminal:
+
+```bash
+python -m fabrica baixar
+```
 
 ## Comandos
 
@@ -44,6 +50,7 @@ python -m fabrica ensaio --id video-001
 python -m fabrica aprovar --id video-001 --tipo roteiro --marca "seu nome"
 python -m fabrica status --id video-001
 python -m fabrica painel
+python -m fabrica baixar
 ```
 
 Os arquivos de cada vídeo ficam em `trabalho/producao/<id>/`. Essa pasta não entra no Git.

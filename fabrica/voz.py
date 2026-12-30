@@ -12,6 +12,9 @@ class VozIndisponivel(RuntimeError):
 
 def _kokoro(texto: str, destino: Path, voz: str) -> None:
     try:
+        from fabrica.dependencias import _preparar_espeak
+
+        _preparar_espeak()
         import numpy as np
         import soundfile as sf
         from kokoro import KPipeline
