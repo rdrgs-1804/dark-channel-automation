@@ -57,6 +57,29 @@ def filtro_legendas(caminho: Path) -> str:
     return f"subtitles='{caminho_no_filtro(caminho.resolve().as_posix())}'"
 
 
+def _medir_loudnorm(caminho: Path) -> dict:
+    proc = subprocess.run(
+        [
+            "ffmpeg",
+            "-i",
+            str(caminho),
+            "-af",
+            "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+            "-f",
+            "null",
+            "-",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    texto = proc.stderr
+    inicio = texto.rfind("{")
+    fim = texto.rfind("}")
+    if inicio < 0 or fim < inicio:
+        raise MontagemFalhou("não foi possível medir o volume antes da montagem")
+    return json.loads(texto[inicio : fim + 1])
+
+
 def medir_loudness(caminho: Path) -> dict:
     proc = subprocess.run(
         [
@@ -122,6 +145,16 @@ def montar(pasta: Path, cenas: list[Path], narracao: Path, legendas: Path) -> Pa
         ]
     )
     final = pasta / "video.mp4"
+    medida_entrada = _medir_loudnorm(bruto)
+    filtro_volume = (
+        "loudnorm=I=-14:TP=-1.5:LRA=11:"
+        f"measured_I={medida_entrada['input_i']}:"
+        f"measured_TP={medida_entrada['input_tp']}:"
+        f"measured_LRA={medida_entrada['input_lra']}:"
+        f"measured_thresh={medida_entrada['input_thresh']}:"
+        f"offset={medida_entrada['target_offset']}:"
+        "linear=true"
+    )
     _rodar(
         [
             "ffmpeg",
@@ -131,7 +164,7 @@ def montar(pasta: Path, cenas: list[Path], narracao: Path, legendas: Path) -> Pa
             "-vf",
             filtro_legendas(legendas),
             "-af",
-            "loudnorm=I=-14:TP=-1.0:LRA=11",
+            filtro_volume,
             "-c:v",
             "libx264",
             "-pix_fmt",
@@ -144,6 +177,28 @@ def montar(pasta: Path, cenas: list[Path], narracao: Path, legendas: Path) -> Pa
         ]
     )
     medida = medir_loudness(final)
+    if not (-15 <= medida["lufs"] <= -13):
+        ajuste = -14.0 - medida["lufs"]
+        corrigido = pasta / "video-volume.mp4"
+        _rodar(
+            [
+                "ffmpeg",
+                "-y",
+                "-i",
+                str(final),
+                "-c:v",
+                "copy",
+                "-af",
+                f"volume={ajuste:.2f}dB",
+                "-c:a",
+                "aac",
+                "-ar",
+                "48000",
+                str(corrigido),
+            ]
+        )
+        corrigido.replace(final)
+        medida = medir_loudness(final)
     if not (-15 <= medida["lufs"] <= -13):
         raise MontagemFalhou(f"loudness fora do alvo: {medida['lufs']} LUFS")
     if medida["pico"] is not None and medida["pico"] > -1:
