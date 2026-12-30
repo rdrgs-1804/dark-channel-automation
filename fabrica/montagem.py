@@ -199,6 +199,27 @@ def montar(pasta: Path, cenas: list[Path], narracao: Path, legendas: Path) -> Pa
         )
         corrigido.replace(final)
         medida = medir_loudness(final)
+    if medida["pico"] is not None and medida["pico"] > -1:
+        limitado = pasta / "video-pico.mp4"
+        _rodar(
+            [
+                "ffmpeg",
+                "-y",
+                "-i",
+                str(final),
+                "-c:v",
+                "copy",
+                "-af",
+                "alimiter=limit=0.84:level=false",
+                "-c:a",
+                "aac",
+                "-ar",
+                "48000",
+                str(limitado),
+            ]
+        )
+        limitado.replace(final)
+        medida = medir_loudness(final)
     if not (-15 <= medida["lufs"] <= -13):
         raise MontagemFalhou(f"loudness fora do alvo: {medida['lufs']} LUFS")
     if medida["pico"] is not None and medida["pico"] > -1:
