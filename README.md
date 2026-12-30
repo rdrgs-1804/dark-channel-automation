@@ -2,7 +2,7 @@
 
 Fábrica local para um canal dark de regras de terror. O modelo roda na sua máquina. Esta versão ensaia o vídeo até o pacote pronto e para duas vezes: uma para você ler o roteiro, outra para você assistir. O YouTube entra só depois desse primeiro vídeo aprovado.
 
-O manual completo está em [MANUAL.md](MANUAL.md).
+O passo a passo para rodar está em [COMO-RODAR.md](COMO-RODAR.md). O manual completo está em [MANUAL.md](MANUAL.md).
 
 ## Abrir o painel
 
