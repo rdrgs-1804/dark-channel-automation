@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import platform
 import re
 import shutil
 import threading
@@ -371,12 +372,17 @@ def criar_handler(painel: FabricaPainel):
     return Handler
 
 
+class ServidorPainel(ThreadingHTTPServer):
+    # No Windows, SO_REUSEADDR deixa outro processo ocupar a mesma porta.
+    allow_reuse_address = platform.system() != "Windows"
+
+
 def abrir_servidor(trabalho: Path, host: str = "127.0.0.1", porta: int = 8765):
     painel = FabricaPainel(trabalho)
     ultimo_erro: OSError | None = None
     for candidata in range(porta, porta + 20):
         try:
-            servidor = ThreadingHTTPServer((host, candidata), criar_handler(painel))
+            servidor = ServidorPainel((host, candidata), criar_handler(painel))
             return servidor, candidata
         except OSError as exc:
             ultimo_erro = exc

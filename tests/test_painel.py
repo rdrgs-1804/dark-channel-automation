@@ -3,7 +3,7 @@ import threading
 from http.client import HTTPConnection
 from pathlib import Path
 
-from fabrica.painel import FabricaPainel, abrir_servidor, criar_handler
+from fabrica.painel import FabricaPainel, ServidorPainel, abrir_servidor, criar_handler
 from http.server import ThreadingHTTPServer
 
 
@@ -67,7 +67,7 @@ def test_preparar_e_recusar_origem_externa(tmp_path):
 
 
 def test_painel_usa_a_proxima_porta_livre(tmp_path):
-    ocupado = ThreadingHTTPServer(("127.0.0.1", 0), criar_handler(FabricaPainel(tmp_path / "ocupado")))
+    ocupado = ServidorPainel(("127.0.0.1", 0), criar_handler(FabricaPainel(tmp_path / "ocupado")))
     porta = ocupado.server_address[1]
     try:
         servidor, escolhida = abrir_servidor(tmp_path / "livre", porta=porta)
