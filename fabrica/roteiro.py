@@ -107,10 +107,27 @@ texto
 """.strip()
 
 
+def texto_narrado(parte: str) -> str:
+    linhas = []
+    for linha in parte.splitlines():
+        limpa = linha.strip().strip("*").strip()
+        if not limpa or limpa == "---":
+            continue
+        if re.fullmatch(r"texto\s*/\s*think", limpa, flags=re.I):
+            continue
+        if limpa.lower().startswith("fim do roteiro"):
+            break
+        limpa = limpa.replace("**", "").strip()
+        if limpa:
+            linhas.append(limpa)
+    return " ".join(linhas).strip()
+
+
 def blocos(texto: str) -> list[str]:
     partes = re.split(r"\[BLOCO\s+\d+\]", texto)
-    limpos = [parte.strip() for parte in partes[1:] if parte.strip()]
+    limpos = [texto_narrado(parte) for parte in partes[1:]]
+    limpos = [parte for parte in limpos if parte]
     if limpos:
         return limpos
-    corpo = texto.split("\n\n", 1)[-1].strip()
+    corpo = texto_narrado(texto.split("\n\n", 1)[-1])
     return [corpo] if corpo else []

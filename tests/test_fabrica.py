@@ -94,6 +94,22 @@ def test_licenca_nao_comercial(tmp_path):
         licencas.exigir_comercial(conn, "flux-9b")
 
 
+def test_bloco_nao_narra_marca_do_modelo():
+    texto = "\n".join(
+        [
+            "[BLOCO 1]",
+            "*Texto / Think*",
+            "Você mora na casa.",
+            "[BLOCO 2]",
+            "*Texto / Think*",
+            "O cachorro late.",
+            "---",
+            "*Fim do roteiro. Duração estimada: 12 minutos.*",
+        ]
+    )
+    assert roteiro.blocos(texto) == ["Você mora na casa.", "O cachorro late."]
+
+
 def test_ficha_aceita_markdown_do_modelo():
     texto = "\n".join(
         [
