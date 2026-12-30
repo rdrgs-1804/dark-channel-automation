@@ -4,17 +4,19 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 import urllib.error
 import urllib.request
 
 CAMPOS = ("estrutura", "lugar", "personagens", "ameaca", "desfecho", "gancho", "titulo")
+TIMEOUT_OLLAMA = 600
 
 
 class MotorLocalAusente(RuntimeError):
     """O modelo local não respondeu."""
 
 
-def _post_local(url: str, payload: dict, timeout: int = 180) -> dict:
+def _post_local(url: str, payload: dict, timeout: int = TIMEOUT_OLLAMA) -> dict:
     pedido = urllib.request.Request(
         url.rstrip("/") + "/api/generate",
         data=json.dumps(payload).encode(),
@@ -24,6 +26,8 @@ def _post_local(url: str, payload: dict, timeout: int = 180) -> dict:
     try:
         with urllib.request.urlopen(pedido, timeout=timeout) as resposta:
             return json.loads(resposta.read().decode())
+    except TimeoutError as exc:
+        raise MotorLocalAusente(f"Ollama local demorou mais de {timeout}s em {url}") from exc
     except urllib.error.URLError as exc:
         raise MotorLocalAusente(f"Ollama local não respondeu em {url}") from exc
 
@@ -36,15 +40,30 @@ def gerar_texto(config: dict, prompt: str) -> str:
     return str(dados.get("response", "")).strip()
 
 
+def _sem_acento(texto: str) -> str:
+    decomposto = unicodedata.normalize("NFKD", texto)
+    return "".join(ch for ch in decomposto if not unicodedata.combining(ch))
+
+
+def _limpar_marca(texto: str) -> str:
+    limpo = texto.strip()
+    limpo = re.sub(r"^[#>\-\s]+", "", limpo)
+    limpo = limpo.replace("**", "").replace("__", "").replace("`", "")
+    return limpo.strip().strip("*").strip()
+
+
 def ler_ficha(texto: str) -> dict:
     ficha = {campo: "" for campo in CAMPOS}
-    for linha in texto.splitlines():
-        if ":" not in linha:
+    corpo = re.sub(r"<think>.*?</think>", "", texto, flags=re.S | re.I)
+    for linha in corpo.splitlines():
+        limpa = _limpar_marca(linha)
+        if ":" not in limpa:
             continue
-        chave, valor = linha.split(":", 1)
-        chave = chave.strip().lower()
-        if chave in ficha and not ficha[chave]:
-            ficha[chave] = valor.strip()
+        chave, valor = limpa.split(":", 1)
+        chave = _sem_acento(chave).strip().lower()
+        valor = _limpar_marca(valor).strip("\"'")
+        if chave in ficha and not ficha[chave] and valor:
+            ficha[chave] = valor
     faltando = [campo for campo in CAMPOS if not ficha[campo]]
     if faltando:
         raise ValueError("roteiro sem ficha: " + ", ".join(faltando))

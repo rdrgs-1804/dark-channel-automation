@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from fabrica import aprovacao, db, licencas, montagem, trava, voz
+from fabrica import aprovacao, db, licencas, montagem, roteiro, trava, voz
 from fabrica.biblia import BibliaInvalida, carregar
 from fabrica.config import ConfiguracaoRecusada, carregar_config, garantir_pastas, recusar_ia_externa
 from fabrica.gpu import TravaGpu
@@ -92,6 +92,28 @@ def test_licenca_nao_comercial(tmp_path):
     licencas.registrar(conn, nome="flux-9b", licenca="nao-comercial", uso_comercial=False)
     with pytest.raises(licencas.LicencaRecusada, match="não permite uso comercial"):
         licencas.exigir_comercial(conn, "flux-9b")
+
+
+def test_ficha_aceita_markdown_do_modelo():
+    texto = "\n".join(
+        [
+            "**estrutura: lista**",
+            "**lugar: a casa**",
+            "**personagens: a mãe, o cachorro**",
+            "**ameaça:** A lanterna imita a avó.",
+            "**desfecho:** A mãe usa sal no umbral.",
+            '**gancho:** "A luz da cozinha falou com a avó."',
+            "**titulo:** *A Lanterna Vermelha da Cozinha*",
+            "",
+            "[BLOCO 1]",
+            "Você mora na casa.",
+        ]
+    )
+    ficha = roteiro.ler_ficha(texto)
+    assert ficha["estrutura"] == "lista"
+    assert ficha["ameaca"] == "A lanterna imita a avó."
+    assert ficha["titulo"] == "A Lanterna Vermelha da Cozinha"
+    assert ficha["gancho"] == "A luz da cozinha falou com a avó."
 
 
 def test_biblia_incompleta(tmp_path):

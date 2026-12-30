@@ -57,6 +57,11 @@ def rodar(
         video = db.obter_video(conn, video_id)
 
     if video["estado"] == "rascunho":
+        if fila.arquivo_integro(pasta / "roteiro.md"):
+            try:
+                roteiro.ler_ficha((pasta / "roteiro.md").read_text(encoding="utf-8"))
+            except ValueError:
+                (pasta / "roteiro.md").replace(pasta / "roteiro-sem-ficha.md")
         if not fila.arquivo_integro(pasta / "roteiro.md"):
             ideia = pauta.escolher(biblia, _anteriores(conn))
             pauta.gravar(pasta, ideia)
