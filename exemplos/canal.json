@@ -1,0 +1,34 @@
+{
+  "formato": "regras",
+  "nome": "Não Apague a Luz da Cozinha",
+  "idioma": "pt",
+  "pais": "BR",
+  "publico_infantil": false,
+  "duracao_min": 10,
+  "duracao_max": 14,
+  "cadencia_semanal": 2,
+  "voz": {
+    "motor": "kokoro",
+    "nome": "pf_dora",
+    "pessoa": "voce"
+  },
+  "visual": {
+    "traco": "ilustração escura",
+    "paleta": "azul e amarelo baixo",
+    "epoca": "casa brasileira atual"
+  },
+  "universo": {
+    "lugares": ["a casa", "a rua", "a escola", "a casa da avó", "o ponto de ônibus", "o sítio"],
+    "personagens": ["a mãe", "o cachorro", "a avó", "o vizinho", "a professora", "o primo"],
+    "regra_do_mundo": "A coisa imita quem você ama e não atravessa umbral com sal.",
+    "objeto_simbolo": "uma lanterna vermelha"
+  },
+  "estruturas": ["lista", "contagem", "noite", "objeto", "quem-voltou"],
+  "proibido": ["apresentar a história como fato real", "copiar roteiro de outro canal"],
+  "frase": "Siga as regras. Principalmente a última.",
+  "limiares": {
+    "gancho": 0.86,
+    "roteiro": 0.82,
+    "titulo": 0.9
+  }
+}

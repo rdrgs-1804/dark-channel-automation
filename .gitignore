@@ -1,0 +1,10 @@
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
+trabalho/
+modelos/
+*.sqlite
+token*.json
+client_secret*.json
+.env
