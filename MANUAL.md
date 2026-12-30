@@ -8,7 +8,7 @@ Data deste manual: 30 de dezembro de 2026.
 
 ## 1. O que a fábrica entrega
 
-Para cada vídeo, a fábrica produz uma pasta pronta. A publicação só acontece depois da sua aprovação do roteiro e do vídeo final.
+Para cada vídeo, a fábrica produz uma pasta pronta, do roteiro ao vídeo, sem pausa de aprovação.
 
 - roteiro com estrutura escolhida, gancho, batidas e final
 - narração em português, com volume padronizado
@@ -514,12 +514,9 @@ Tags curtas, do próprio roteiro. Categoria coerente com animação e entretenim
 
 A publicação usa a YouTube Data API v3. Upload, thumbnail e banner só rodam com o consentimento gravado e com o token ainda válido.
 
-### Duas aprovações
+### Esteira automática
 
-1. Você aprova o roteiro. Sem isso, voz e imagem não começam.
-2. Você assiste ao vídeo final e aprova. Sem isso, o YouTube não recebe o arquivo.
-
-A aprovação do vídeo cobre imagem, voz, volume, thumbnail, título, descrição e capítulos. Reprovar devolve a pasta para a etapa apontada, sem apagar o que já passou.
+A fábrica não para para aprovação. O roteiro segue para a voz, as cenas e a montagem. O vídeo final fica na pasta do vídeo. O envio ao YouTube ainda não faz parte desta versão.
 
 ### O que sobe depois da aprovação
 

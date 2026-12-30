@@ -1,11 +1,11 @@
-"""Ensaio: do roteiro ao pacote, parando nas aprovações."""
+"""Ensaio automático: do roteiro ao pacote, sem pausa de aprovação."""
 
 from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
 
-from fabrica import aprovacao, db, fila, imagem, licencas, montagem, pacote, pauta, revisao, roteiro, trava, voz
+from fabrica import db, fila, imagem, licencas, montagem, pacote, pauta, revisao, roteiro, trava, voz
 from fabrica.biblia import carregar
 from fabrica.config import pasta_video
 from fabrica.gpu import TravaGpu
@@ -80,25 +80,13 @@ def rodar(
             return "falhou"
         db.gravar_ficha(conn, video_id, ficha)
         db.mudar_estado(conn, video_id, "roteiro_pronto")
-        db.registrar_evento(conn, "Roteiro pronto. Leia e aprove antes da voz.", video_id=video_id, etapa="roteiro")
+        db.registrar_evento(conn, "Roteiro pronto. A voz começa em seguida.", video_id=video_id, etapa="roteiro")
         video = db.obter_video(conn, video_id)
 
-    if video["estado"] == "roteiro_pronto":
-        try:
-            aprovacao.exigir(pasta, "roteiro")
-        except aprovacao.AprovacaoAusente:
-            return "roteiro_pronto"
-        conn.execute(
-            "UPDATE videos SET aprovado_roteiro_em = datetime('now') WHERE id = ?",
-            (video_id,),
-        )
-        conn.commit()
-        db.mudar_estado(conn, video_id, "roteiro_aprovado")
-        db.registrar_evento(conn, "Roteiro aprovado. A voz pode começar.", video_id=video_id, etapa="aprovacao_roteiro")
-        video = db.obter_video(conn, video_id)
-
-    if video["estado"] == "roteiro_aprovado":
-        aprovacao.exigir(pasta, "roteiro")
+    if video["estado"] in ("roteiro_pronto", "roteiro_aprovado"):
+        if video["estado"] == "roteiro_pronto":
+            db.mudar_estado(conn, video_id, "roteiro_aprovado")
+            db.registrar_evento(conn, "Roteiro aceito. A voz começa agora.", video_id=video_id, etapa="voz")
         licencas.exigir_comercial(conn, config.get("voz_motor", "kokoro"))
         textos = roteiro.blocos((pasta / "roteiro.md").read_text(encoding="utf-8"))
         with TravaGpu(trabalho / "fila" / "gpu.lock"):
@@ -182,21 +170,17 @@ def rodar(
         cenas = sorted((pasta / "cenas").glob("*.png"))
         pacote.gerar(pasta, ficha, textos, duracoes, cenas[0])
         db.mudar_estado(conn, video_id, "pacote_pronto")
-        db.registrar_evento(conn, "Pacote pronto. Assista ao vídeo antes de aprovar.", video_id=video_id, etapa="pacote")
+        db.registrar_evento(conn, "Pacote pronto.", video_id=video_id, etapa="pacote")
         video = db.obter_video(conn, video_id)
 
     if video["estado"] == "pacote_pronto":
-        try:
-            aprovacao.exigir(pasta, "video")
-        except aprovacao.AprovacaoAusente:
-            return "pacote_pronto"
         conn.execute(
             "UPDATE videos SET aprovado_video_em = datetime('now') WHERE id = ?",
             (video_id,),
         )
         conn.commit()
         db.mudar_estado(conn, video_id, "video_aprovado")
-        db.registrar_evento(conn, "Vídeo aprovado. O envio ao YouTube ainda não faz parte desta versão.", video_id=video_id, etapa="aprovacao_video")
+        db.registrar_evento(conn, "Vídeo concluído. O envio ao YouTube ainda não faz parte desta versão.", video_id=video_id, etapa="pacote")
         return "video_aprovado"
 
     return db.obter_video(conn, video_id)["estado"]

@@ -185,8 +185,8 @@ def videos_aprovados(conn: sqlite3.Connection) -> list[sqlite3.Row]:
         conn.execute(
             """
             SELECT * FROM videos
-            WHERE aprovado_roteiro_em IS NOT NULL
-            ORDER BY aprovado_roteiro_em
+            WHERE estado IN ('pacote_pronto', 'video_aprovado')
+            ORDER BY criado_em, id
             """
         )
     )

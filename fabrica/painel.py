@@ -35,18 +35,18 @@ MIDIA = {
 
 PASSOS = (
     ("roteiro", "Roteiro", "A fábrica escreve a história no Ollama local."),
-    ("aprovacao_roteiro", "Sua leitura", "Nada de voz ou imagem antes da sua aprovação."),
+    ("aprovacao_roteiro", "Roteiro", "O roteiro segue direto para a voz."),
     ("voz", "Voz", "Cada bloco vira um WAV com o motor local."),
     ("imagem", "Cenas", "O ComfyUI desenha uma imagem por bloco."),
     ("revisao", "Revisão", "Cena vazia, fora de proporção ou repetida é refeita."),
     ("montagem", "Montagem", "O FFmpeg junta imagem, narração, legenda e volume."),
     ("pacote", "Pacote", "Saem título, descrição, capítulos e thumbnail."),
-    ("aprovacao_video", "Sua aprovação", "Assista ao vídeo. O YouTube só entra depois disso."),
+    ("aprovacao_video", "Vídeo pronto", "O pacote fica na pasta do vídeo. O YouTube ainda não entra nesta versão."),
 )
 
 ESTADO_PASSO = {
     "rascunho": "roteiro",
-    "roteiro_pronto": "aprovacao_roteiro",
+    "roteiro_pronto": "voz",
     "roteiro_aprovado": "voz",
     "voz_pronta": "imagem",
     "cenas_prontas": "revisao",
@@ -58,14 +58,14 @@ ESTADO_PASSO = {
 
 ROTULO = {
     "rascunho": "Ainda não começou",
-    "roteiro_pronto": "Esperando você ler o roteiro",
-    "roteiro_aprovado": "Roteiro aprovado",
+    "roteiro_pronto": "Roteiro pronto",
+    "roteiro_aprovado": "Gravando a voz",
     "voz_pronta": "Voz pronta",
     "cenas_prontas": "Cenas prontas",
     "revisao_ok": "Revisão ok",
     "montado": "Vídeo montado",
-    "pacote_pronto": "Esperando você assistir",
-    "video_aprovado": "Vídeo aprovado",
+    "pacote_pronto": "Vídeo pronto",
+    "video_aprovado": "Vídeo pronto",
     "falhou": "Parou com erro",
 }
 

@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     lic.add_argument("--licenca", required=True)
     lic.add_argument("--comercial", choices=("sim", "nao"), required=True)
 
-    ensaio = sub.add_parser("ensaio", help="roda o ensaio até a próxima aprovação")
+    ensaio = sub.add_parser("ensaio", help="roda o ensaio até o vídeo pronto")
     ensaio.add_argument("--id", required=True)
 
     aprovar = sub.add_parser("aprovar", help="grava a sua aprovação")

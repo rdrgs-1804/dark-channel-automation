@@ -2,7 +2,7 @@
 
 Este é o passo a passo para rodar o projeto no seu computador. O manual longo, com formato, licença e regras do canal, continua em [MANUAL.md](MANUAL.md).
 
-A fábrica escreve o roteiro, grava a voz, desenha as cenas e monta o vídeo na sua máquina. Ela para duas vezes: para você ler o roteiro e para você assistir ao vídeo. Esta versão não publica no YouTube.
+A fábrica escreve o roteiro, grava a voz, desenha as cenas e monta o vídeo na sua máquina, sem pausa de aprovação. Esta versão não publica no YouTube.
 
 ## 1. O que o computador precisa
 
@@ -80,33 +80,15 @@ Isso copia a bíblia de exemplo e registra as licenças comerciais do Kokoro e d
 
 No painel, deixe o nome `video-001` e clique em **Rodar ensaio**.
 
-A fábrica escreve o roteiro e para. O estado aparece como **Esperando você ler o roteiro**.
+A fábrica escreve o roteiro, grava a voz, desenha as cenas, monta o vídeo e gera título, descrição e thumbnail. No fim, o estado fica **Vídeo pronto**.
 
-## 7. Ler e aprovar o roteiro
+## 7. Ver o vídeo
 
-Abra `video-001` no histórico. Leia o roteiro na própria tela.
+Abra `video-001` no histórico. O roteiro, a thumbnail e o vídeo aparecem na própria tela.
 
-Se estiver bom, escreva sua marca, por exemplo o seu nome, e clique em **Aprovar roteiro**.
+O envio ao YouTube ainda não faz parte desta versão.
 
-Sem essa aprovação a fábrica não grava voz nem imagem.
-
-Se o roteiro não servir, não aprove. Ajuste a bíblia e rode outro vídeo com outro nome.
-
-## 8. Esperar voz, cenas e montagem
-
-Depois da aprovação do roteiro, clique de novo em **Rodar ensaio** se a fábrica não continuar sozinha.
-
-Ela grava a narração, desenha uma cena por bloco, revisa as imagens, monta o vídeo e gera título, descrição e thumbnail. No fim, o estado fica **Esperando você assistir**.
-
-## 9. Assistir e aprovar o vídeo
-
-Abra `video-001`, assista ao vídeo e veja a thumbnail.
-
-Se estiver bom, escreva sua marca e clique em **Aprovar vídeo**.
-
-O estado passa para **Vídeo aprovado**. O envio ao YouTube ainda não faz parte desta versão.
-
-## 10. Onde ficam os arquivos
+## 8. Onde ficam os arquivos
 
 Cada vídeo fica em `trabalho/producao/video-001/`:
 
@@ -116,11 +98,10 @@ Cada vídeo fica em `trabalho/producao/video-001/`:
 - `video.mp4`: o vídeo montado
 - `thumb.jpg`: a thumbnail
 - `descricao.txt`: a descrição
-- `aprovacao-roteiro.json` e `aprovacao-video.json`: as suas aprovações
 
 Essa pasta não entra no Git.
 
-## 11. Se algo parar
+## 9. Se algo parar
 
 O painel mostra o motivo no vídeo e no histórico.
 
@@ -133,19 +114,16 @@ O painel mostra o motivo no vídeo e no histórico.
 - **Faltam cerca de 45 GB livres**: libere espaço e tente outra vez.
 - **Parou com erro**: abra o vídeo e clique em **Retomar este vídeo**. A fábrica volta da etapa que falhou.
 
-## 12. Comandos, se preferir o terminal
+## 10. Comandos, se preferir o terminal
 
 ```bat
 python -m fabrica painel
 python -m fabrica baixar
 python -m fabrica ensaio --id video-001
-python -m fabrica aprovar --id video-001 --tipo roteiro --marca "seu nome"
-python -m fabrica ensaio --id video-001
-python -m fabrica aprovar --id video-001 --tipo video --marca "seu nome"
 python -m fabrica status --id video-001
 ```
 
-## 13. Testes
+## 11. Testes
 
 Os testes automáticos não precisam de placa de vídeo:
 
@@ -153,4 +131,4 @@ Os testes automáticos não precisam de placa de vídeo:
 python -m pytest
 ```
 
-Eles conferem a fila, a trava de repetição, as aprovações e o painel. O vídeo de verdade só sai com os motores locais ligados.
+Eles conferem a fila, a trava de repetição e o painel. O vídeo de verdade só sai com os motores locais ligados.

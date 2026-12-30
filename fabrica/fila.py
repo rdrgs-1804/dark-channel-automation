@@ -10,13 +10,13 @@ from fabrica import db
 PROXIMO = {
     "rascunho": "roteiro",
     "falhou": None,
-    "roteiro_pronto": "aprovacao_roteiro",
+    "roteiro_pronto": "voz",
     "roteiro_aprovado": "voz",
     "voz_pronta": "imagem",
     "cenas_prontas": "revisao",
     "revisao_ok": "montagem",
     "montado": "pacote",
-    "pacote_pronto": "aprovacao_video",
+    "pacote_pronto": None,
     "video_aprovado": None,
 }
 

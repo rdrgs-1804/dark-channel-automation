@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from fabrica import aprovacao, db, licencas, montagem, roteiro, trava, voz
+from fabrica import db, licencas, montagem, roteiro, trava, voz
 from fabrica.biblia import BibliaInvalida, carregar
 from fabrica.config import ConfiguracaoRecusada, carregar_config, garantir_pastas, recusar_ia_externa
 from fabrica.gpu import TravaGpu
@@ -177,7 +177,8 @@ def test_trava_recusa_igual_e_aceita_diferente():
     assert "copia" in trava.avaliar(copiado, [], limiares, [referencia])
 
 
-def test_sem_aprovacao_nao_gera_voz(tmp_path):
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg ainda não está no PATH")
+def test_ensaio_segue_sem_aprovacao(tmp_path):
     trabalho = garantir_pastas(tmp_path)
     (trabalho / "biblia" / "canal.json").write_text(json.dumps(BIBLIA), encoding="utf-8")
     conn = db.conectar(trabalho / "fabrica.sqlite")
@@ -187,9 +188,25 @@ def test_sem_aprovacao_nao_gera_voz(tmp_path):
     def gerar(_config, _prompt):
         return _roteiro("lista", "a casa", "a voz", "o sal", "Se a porta abrir, não saia.", "Se a porta abrir… NÃO SAIA")
 
-    estado = rodar(conn, {"voz_motor": "kokoro", "imagem_modelo": "z-image-turbo"}, trabalho, "v1", gerar_roteiro=gerar)
-    assert estado == "roteiro_pronto"
-    assert not (trabalho / "producao" / "v1" / "narracao.wav").exists()
+    def sintetizar(_texto, destino, _voz, _motor):
+        _wav(destino)
+
+    cores = [(20, 20, 40), (40, 20, 20), (20, 40, 20)]
+
+    def imagem(destino, _bloco):
+        _png(destino, cores[int(destino.stem) % 3])
+
+    estado = rodar(
+        conn,
+        {"voz_motor": "kokoro", "imagem_modelo": "z-image-turbo"},
+        trabalho,
+        "v1",
+        gerar_roteiro=gerar,
+        sintetizar=sintetizar,
+        gerar_imagem=imagem,
+    )
+    assert estado == "video_aprovado"
+    assert (trabalho / "producao" / "v1" / "narracao.wav").exists()
 
 
 def test_refaz_so_o_bloco_apagado(tmp_path):
@@ -264,9 +281,7 @@ def test_ensaio_completo_com_dubles(tmp_path):
         _png(destino, cores[int(destino.stem) % 3])
 
     config = {"voz_motor": "kokoro", "imagem_modelo": "z-image-turbo"}
-    assert rodar(conn, config, trabalho, "v1", gerar_roteiro=gerar) == "roteiro_pronto"
     pasta = trabalho / "producao" / "v1"
-    aprovacao.gravar(pasta, "roteiro", "davi")
     estado = rodar(
         conn,
         config,
@@ -276,7 +291,7 @@ def test_ensaio_completo_com_dubles(tmp_path):
         sintetizar=sintetizar,
         gerar_imagem=imagem,
     )
-    assert estado == "pacote_pronto"
+    assert estado == "video_aprovado"
     assert (pasta / "video.mp4").exists()
     assert (pasta / "thumb.jpg").exists()
     medida = montagem.medir_loudness(pasta / "video.mp4")

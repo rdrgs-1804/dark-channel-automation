@@ -117,13 +117,7 @@ async function mostrar(video, dados) {
   detalhe.hidden = false;
   document.getElementById("ficha").innerHTML = `<p><strong>${seguro(video.titulo || video.id)}</strong></p><p class="ajuda">${seguro(video.rotulo)}${video.gancho ? " · " + seguro(video.gancho) : ""}</p>${video.motivo_falha ? `<p class="aviso">${seguro(video.motivo_falha)}</p>` : ""}`;
   const acoes = document.getElementById("aprovacao");
-  if (video.estado === "roteiro_pronto") {
-    acoes.innerHTML = `<form id="aprovar-roteiro"><label>Sua marca para aprovar o roteiro</label><input name="marca" required><button>Aprovar roteiro</button></form>`;
-    document.getElementById("aprovar-roteiro").onsubmit = (evento) => aprovar(evento, "roteiro");
-  } else if (video.estado === "pacote_pronto") {
-    acoes.innerHTML = `<form id="aprovar-video"><label>Sua marca para aprovar o vídeo</label><input name="marca" required><button>Aprovar vídeo</button></form>`;
-    document.getElementById("aprovar-video").onsubmit = (evento) => aprovar(evento, "video");
-  } else if (video.estado === "falhou") {
+  if (video.estado === "falhou") {
     acoes.innerHTML = `<button type="button" id="retomar">Retomar este vídeo</button>`;
     document.getElementById("retomar").onclick = () => ensaiar(video.id);
   } else {

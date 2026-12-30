@@ -1,6 +1,6 @@
 # Fábrica Dark
 
-Fábrica local para um canal dark de regras de terror. O modelo roda na sua máquina. Esta versão ensaia o vídeo até o pacote pronto e para duas vezes: uma para você ler o roteiro, outra para você assistir. O YouTube entra só depois desse primeiro vídeo aprovado.
+Fábrica local para um canal dark de regras de terror. O modelo roda na sua máquina. Um ensaio gera o roteiro, a voz, as cenas e o vídeo sem pausa de aprovação. O YouTube ainda não entra nesta versão.
 
 O passo a passo para rodar está em [COMO-RODAR.md](COMO-RODAR.md). O manual completo está em [MANUAL.md](MANUAL.md).
 
@@ -24,7 +24,7 @@ O painel abre no navegador. Nele você vê:
 
 Na primeira vez, use **Baixar o que falta**. A fábrica baixa FFmpeg, Ollama, Qwen3, Kokoro, ComfyUI e Z-Image-Turbo para a pasta `trabalho/`, confere a licença comercial e liga os motores locais. O download passa de 30 GB e precisa de internet só nessa hora. Depois use **Preparar bíblia e licenças**, escolha um nome, como `video-001`, e rode o ensaio.
 
-Quando o painel disser que o roteiro está pronto, leia o texto na própria tela. Se estiver bom, escreva sua marca e aprove. A fábrica só então grava a voz e as cenas. Quando o vídeo aparecer, assista e aprove do mesmo jeito.
+Um clique em **Rodar ensaio** escreve o roteiro, grava a voz, desenha as cenas e monta o vídeo. O painel mostra o passo atual e o histórico.
 
 ## O que o download instala
 
@@ -47,7 +47,6 @@ python -m fabrica baixar
 ```bash
 python -m fabrica iniciar
 python -m fabrica ensaio --id video-001
-python -m fabrica aprovar --id video-001 --tipo roteiro --marca "seu nome"
 python -m fabrica status --id video-001
 python -m fabrica painel
 python -m fabrica baixar
