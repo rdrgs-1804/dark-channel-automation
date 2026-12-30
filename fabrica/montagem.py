@@ -199,7 +199,9 @@ def montar(pasta: Path, cenas: list[Path], narracao: Path, legendas: Path) -> Pa
         )
         corrigido.replace(final)
         medida = medir_loudness(final)
-    if medida["pico"] is not None and medida["pico"] > -1:
+    for limite in ("0.79", "0.70", "0.63"):
+        if medida["pico"] is None or medida["pico"] <= -1:
+            break
         limitado = pasta / "video-pico.mp4"
         _rodar(
             [
@@ -210,7 +212,7 @@ def montar(pasta: Path, cenas: list[Path], narracao: Path, legendas: Path) -> Pa
                 "-c:v",
                 "copy",
                 "-af",
-                "alimiter=limit=0.84:level=false",
+                f"alimiter=limit={limite}:level=false",
                 "-c:a",
                 "aac",
                 "-ar",
