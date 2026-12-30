@@ -66,9 +66,11 @@ def gerar_cena(config: dict, biblia: dict, destino: Path, lugar: str, personagen
     if not prompt_id:
         raise MotorLocalAusente("ComfyUI não devolveu prompt_id")
     imagem = None
-    for _ in range(120):
+    for _ in range(600):
         historico = json.loads(_abrir(base + "/history/" + prompt_id))
         item = historico.get(prompt_id)
+        if item and item.get("status", {}).get("status_str") == "error":
+            raise MotorLocalAusente("ComfyUI falhou ao desenhar a cena")
         if item and item.get("outputs"):
             for saida in item["outputs"].values():
                 for arquivo in saida.get("images", []):
